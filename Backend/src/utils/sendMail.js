@@ -1,37 +1,44 @@
-const nodemailer = require("nodemailer");
 require("dotenv").config();
 
-const sendMail = async (to, subject, htmlContent) => {
+/**
+ * Gửi email qua Resend HTTP API.
+ */
+const sendMail = async (to, subject, htmlContent, options = {}) => {
   try {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.warn("⚠️ Chưa cấu hình EMAIL_USER/EMAIL_PASS; bỏ qua gửi mail.");
+    const apiKey = (process.env.RESEND_API_KEY || "").trim();
+    if (!apiKey) {
+      console.warn("⚠️ Chưa cấu hình RESEND_API_KEY; bỏ qua gửi mail.");
       return false;
     }
 
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-      tls: {
-        rejectUnauthorized: false,
-      },
-      // Timeout ngắn để fallback ngay nếu môi trường deploy (Render/Cloud) chặn SMTP
-      connectionTimeout: 8000,
-      greetingTimeout: 8000,
-      socketTimeout: 10000,
-    });
-
-    const mailOptions = {
-      from: `"Bondly" <${process.env.EMAIL_USER}>`,
-      to,
+    const from = (process.env.EMAIL_FROM || "Bondly Social <bondly@ntnguyen.io.vn>").trim();
+    const payload = {
+      from,
+      to: [to],
       subject,
       html: htmlContent,
     };
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log("📩 Email sent:", info.response);
+    if (options.replyTo) {
+      payload.reply_to = options.replyTo;
+    }
+
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => res.statusText);
+      throw new Error(`Resend API error (${res.status}): ${errText}`);
+    }
+
+    console.log("📩 Bondly email sent via Resend to:", to);
     return true;
   } catch (error) {
     console.error("❌ Send mail error:", error.message || error);

@@ -98,14 +98,33 @@ const sendSignupVerificationEmail = async (dataBody) => {
 
   console.log(`🔑 [OTP VERIFICATION] Email: ${email} | Mã OTP kích hoạt: ${otpCode}`);
 
+  const safeName = String(fullName || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
   const mailSent = await sendMail(
     email,
-    "Mã xác thực tài khoản - Bondly",
+    "Mã xác thực tài khoản - Bondly Social",
     `
-      <h3>Xin chào ${fullName},</h3>
-      <p>Mã OTP xác thực tài khoản Bondly của bạn là:</p>
-      <h2 style="color: #e14942; letter-spacing: 4px; font-size: 28px;">${otpCode}</h2>
-      <p>Mã có hiệu lực trong 10 phút. Không chia sẻ mã này cho bất kỳ ai.</p>
+      <div style="margin:0;padding:24px 16px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
+        <div style="max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:28px 30px;">
+          <div style="font-size:16px;font-weight:700;color:#0f172a;padding-bottom:14px;border-bottom:1px solid #e2e8f0;margin-bottom:20px;">
+            Bondly Social
+          </div>
+          <p style="margin:0 0 12px;font-size:14.5px;font-weight:600;color:#0f172a;">Xin chào ${safeName},</p>
+          <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#334155;">
+            Vui lòng sử dụng mã OTP bên dưới để hoàn tất xác thực tài khoản Bondly của bạn:
+          </p>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;text-align:center;margin-bottom:18px;">
+            <span style="font-family:Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:6px;color:#e11d48;">${otpCode}</span>
+          </div>
+          <p style="margin:0;font-size:13px;line-height:1.6;color:#64748b;">
+            Mã có hiệu lực trong <strong>10 phút</strong>. Vui lòng không chia sẻ mã này cho bất kỳ ai.
+          </p>
+        </div>
+      </div>
     `
   );
 
@@ -118,7 +137,7 @@ const sendSignupVerificationEmail = async (dataBody) => {
     };
   }
 
-  // Fallback: nếu không gửi được email (SMTP bị chặn/lỗi), kích hoạt tài khoản đăng ký thành công luôn
+  // Kích hoạt tài khoản nếu gửi email xác thực thất bại
   await User.updateOne(
     { email },
     {
@@ -267,13 +286,29 @@ const sendResetPasswordEmailService = async (username, email) => {
 
   const mailSent = await sendMail(
     email,
-    "Đặt lại mật khẩu - Bondly",
+    "Đặt lại mật khẩu - Bondly Social",
     `
-        <h3>Xin chào</h3>
-        <p>Nhấn vào link bên dưới đặt lại mật khẩu của bạn</p>
-        <a href="${resetLink}">${resetLink}</a>
-        <p>Link có hiệu lực trong 15 phút.</p>
-      `
+      <div style="margin:0;padding:24px 16px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
+        <div style="max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:28px 30px;">
+          <div style="font-size:16px;font-weight:700;color:#0f172a;padding-bottom:14px;border-bottom:1px solid #e2e8f0;margin-bottom:20px;">
+            Bondly Social
+          </div>
+          <p style="margin:0 0 12px;font-size:14.5px;font-weight:600;color:#0f172a;">Xin chào,</p>
+          <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#334155;">
+            Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu cho tài khoản Bondly của bạn. Vui lòng nhấn vào liên kết bên dưới để tạo mật khẩu mới:
+          </p>
+          <p style="margin:0 0 18px;">
+            <a href="${resetLink}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#0f172a;color:#ffffff;font-size:13.5px;font-weight:600;text-decoration:none;">Đặt lại mật khẩu</a>
+          </p>
+          <p style="margin:0 0 10px;font-size:12.5px;color:#64748b;word-break:break-all;">
+            Nếu nút không hoạt động, hãy mở liên kết sau: <a href="${resetLink}" style="color:#0284c7;">${resetLink}</a>
+          </p>
+          <p style="margin:0;font-size:13px;color:#64748b;">
+            Liên kết có hiệu lực trong <strong>15 phút</strong>.
+          </p>
+        </div>
+      </div>
+    `
   );
 
   if (!mailSent) {
